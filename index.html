@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Блэкджек «Ас Валет»</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    min-height:100vh;display:flex;align-items:center;justify-content:center;
+    font-family:'Segoe UI',system-ui,sans-serif;color:#f1eaff;overflow:hidden;padding:16px;
+  }
+  body::before{
+    content:'';position:fixed;inset:0;z-index:-2;pointer-events:none;
+    background:
+      radial-gradient(circle at 50% 20%, rgba(139,92,246,.35) 0%, transparent 70%),
+      linear-gradient(to bottom, #0a0814 0%, #1c1440 100%);
+  }
+  body::after{
+    content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Crect fill='%231a1533' width='20' height='20'/%3E%3Crect fill='%23221b3d' x='0' y='0' width='10' height='10'/%3E%3Crect fill='%23221b3d' x='10' y='10' width='10' height='10'/%3E%3C/svg%3E");
+    background-size:20px 20px;opacity:.9;
+  }
+  .table{
+    background:linear-gradient(#1e173a,#150f2e);
+    border:2px solid #5b46b4;border-radius:24px;
+    padding:30px 40px;width:660px;max-width:100%;
+    box-shadow:0 0 40px rgba(0,0,0,.8), 0 2px 12px rgba(91,70,180,.4), inset 0 0 30px rgba(0,0,0,.5);
+    text-align:center;position:relative;
+  }
+  h1{
+    font-size:1.6rem;letter-spacing:3px;margin-bottom:6px;color:#c9a7ff;
+    text-transform:uppercase;text-shadow:0 0 24px rgba(168,120,255,.8);
+  }
+  .balance{font-size:1.1rem;margin-bottom:16px;color:#9ee6b8;text-shadow:0 0 12px rgba(158,230,184,.5)}
+  .betzone{display:flex;gap:12px;justify-content:center;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+  .betzone label{font-size:.95rem;color:#8d7fb8}
+  .betzone input{
+    width:110px;background:#0e0a22;border:1px solid #4a3f7d;border-radius:12px;
+    padding:10px 14px;color:#f1eaff;font-size:1rem;font-family:inherit;
+    outline:none;text-align:center;transition:border-color .2s;box-shadow:inset 0 2px 6px rgba(0,0,0,.4)}
+  .betzone input:focus{border-color:#8b5cf6;box-shadow:0 0 16px rgba(139,92,246,.3)}
+  .betzone input.bad{border-color:#f87171;background:#2b1215}
+  .chips{display:flex;gap:8px;justify-content:center;margin-bottom:12px;flex-wrap:wrap}
+  .chip{
+    width:46px;height:46px;border-radius:50%;cursor:pointer;font-weight:700;font-size:.85rem;
+    display:flex;align-items:center;justify-content:center;color:#fff;
+    border:3px dashed rgba(255,255,255,.6);box-shadow:0 4px 12px rgba(0,0,0,.6), inset 0 0 6px rgba(255,255,255,.15);
+    transition:transform .12s, filter .15s}
+  .chip:hover{transform:scale(1.14);filter:brightness(1.2)}
+  .chip.c1{background:#3b6fd6}
+  .chip.c2{background:#2fa866}
+  .chip.c3{background:#c0392b}
+  .chip.c4{background:#7a4fd0}
+  .zone{margin-bottom:18px}
+  .zone .label{
+    font-size:.78rem;text-transform:uppercase;letter-spacing:2px;
+    color:#8d7fb8;margin-bottom:8px}
+  .cards{display:flex;justify-content:center;gap:9px;min-height:98px;flex-wrap:wrap}
+  .card{
+    width:70px;height:96px;border-radius:12px;
+    background:linear-gradient(#fff,#e8e6ef);color:#1a1a2e;
+    display:flex;flex-direction:column;justify-content:center;align-items:center;
+    font-weight:700;font-size:1.2rem;box-shadow:0 6px 18px rgba(0,0,0,.5);
+    animation:deal .35s ease-out}
+  .card .suit{font-size:1.6rem;line-height:1}
+  .card.red{color:#d33}
+  .card.back{background:repeating-linear-gradient(45deg,#5b46b4,#5b46b4 6px,#44329a 6px,#44329a 12px)}
+  .card.back .rank,.card.back .suit{visibility:hidden}
+  @keyframes deal{from{opacity:0;transform:translateY(-20px) rotate(-8deg)}to{opacity:1;transform:none}}
+  .total{margin-top:8px;font-size:.98rem;color:#c9a7ff;min-height:1.4em}
+  .controls{display:flex;gap:14px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+  button{
+    font-family:inherit;font-size:1rem;font-weight:700;cursor:pointer;
+    background:linear-gradient(#8b5cf6,#6d3bd8);color:#fff;border:none;
+    border-radius:14px;padding:14px 34px;letter-spacing:1px;
+    transition:filter .2s, transform .1s;box-shadow:0 6px 24px rgba(139,92,246,.4)}
+  button:hover{filter:brightness(1.2)}
+  button:active{transform:scale(.96)}
+  button:disabled{filter:grayscale(.7);opacity:.5;cursor:not-allowed;box-shadow:none}
+  button.secondary{background:linear-gradient(#4a3f7d,#332a5e)}
+  #msg{min-height:1.8em;margin-top:16px;font-size:1.08rem;font-weight:600}
+  #msg.win{color:#8affc1}
+  #msg.lose{color:#ff7a7a}
+  #msg.push{color:#ffd54f}
+  .note{margin-top:18px;font-size:.75rem;color:#8d7fb8;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="table">
+  <h1>🃏 Блэкджек</h1>
+  <div class="balance">Баланс: <span id="bal">5000</span>$</div>
+
+  <div class="chips">
+    <div class="chip c1" onclick="addBet(50)">50</div>
+    <div class="chip c2" onclick="addBet(100)">100</div>
+    <div class="chip c3" onclick="addBet(500)">500</div>
+    <div class="chip c4" onclick="addBet(1000)">1000</div>
+  </div>
+  <div class="betzone">
+    <label>Ставка:</label>
+    <input type="number" id="bet" value="50" min="10" step="10">
+    <button class="secondary" id="dealBtn" onclick="deal()">РАЗДАТЬ</button>
+  </div>
+
+  <div class="zone">
+    <div class="label">Дилер</div>
+    <div class="cards" id="dealer"></div>
+    <div class="total" id="dTotal"></div>
+  </div>
+
+  <div class="zone">
+    <div class="label">Вы</div>
+    <div class="cards" id="player"></div>
+    <div class="total" id="pTotal"></div>
+  </div>
+
+  <div class="controls">
+    <button id="hitBtn" onclick="hit()" disabled>ЕЩЁ</button>
+    <button id="standBtn" onclick="stand()" disabled>ХВАТИТ</button>
+  </div>
+
+  <div id="msg"></div>
+
+  <div class="note">
+    Цель — набрать ближе к 21, не перебрав. Минимальная ставка — 10$.
+    Туз: 11 или 1. Блэкджек (21 с двух карт) платит 3:2. Дилер добирает до 17.
+  </div>
+</div>
+
+<script>
+const SUITS = ['♠','♥','♦','♣'];
+const RANKS = [
+  {r:'2',v:2},{r:'3',v:3},{r:'4',v:4},{r:'5',v:5},{r:'6',v:6},{r:'7',v:7},
+  {r:'8',v:8},{r:'9',v:9},{r:'10',v:10},{r:'В',v:10},{r:'Д',v:10},{r:'К',v:10},{r:'А',v:11}
+];
+const MIN_BET = 10;
+
+let deck = [], player = [], dealer = [];
+let balance = 5000, inRound = false, currentBet = 0;
+
+const balEl = document.getElementById('bal');
+const betInput = document.getElementById('bet');
+const msgEl = document.getElementById('msg');
+const dealBtn = document.getElementById('dealBtn');
+const hitBtn = document.getElementById('hitBtn');
+const standBtn = document.getElementById('standBtn');
+
+function newDeck(){
+  deck = [];
+  for(const s of SUITS)
+    for(const rk of RANKS)
+      deck.push({rank:rk.r, val:rk.v, suit:s});
+  for(let i = deck.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+}
+function draw(){ return deck.pop(); }
+
+function handValue(hand){
+  let sum = hand.reduce((s,c) => s + c.val, 0);
+  let aces = hand.filter(c => c.val === 11).length;
+  while(sum > 21 && aces > 0){ sum -= 10; aces--; }
+  return sum;
+}
+function isBlackjack(hand){
+  return hand.length === 2 && handValue(hand) === 21;
+}
+function isRed(c){ return c.suit === '♥' || c.suit === '♦'; }
+
+function render(hand, el, hideSecond){
+  el.innerHTML = hand.map((c, i) => {
+    const hidden = hideSecond && i === 1;
+    return '<div class="card ' + (hidden ? 'back' : (isRed(c) ? 'red' : '')) + '">' +
+      '<div class="rank">' + (hidden ? '' : c.rank) + '</div>' +
+      '<div class="suit">' + (hidden ? '' : c.suit) + '</div></div>';
+  }).join('');
+}
+function updateUI(hideDealer){
+  render(player, document.getElementById('player'), false);
+  render(dealer, document.getElementById('dealer'), hideDealer);
+  document.getElementById('pTotal').textContent =
+    player.length ? 'Очки: ' + handValue(player) : '';
+  document.getElementById('dTotal').textContent =
+    dealer.length
+      ? (hideDealer ? 'Очки: ' + dealer[0].val + ' + ?' : 'Очки: ' + handValue(dealer))
+      : '';
+  balEl.textContent = balance.toLocaleString('ru-RU');
+}
+function setButtons(inRound){
+  dealBtn.disabled = inRound || balance < MIN_BET;
+  hitBtn.disabled = !inRound;
+  standBtn.disabled = !inRound;
+  betInput.disabled = inRound;
+  document.querySelectorAll('.chip').forEach(c => c.style.opacity = inRound ? .35 : 1);
+}
+function show(text, cls){
+  msgEl.textContent = text;
+  msgEl.className = cls || '';
+}
+function addBet(amount){
+  if(inRound) return;
+  let cur = parseInt(betInput.value, 10) || 0;
+  betInput.value = Math.min(cur + amount, balance);
+  betInput.classList.remove('bad');
+}
+
+function deal(){
+  if(inRound) return;
+  const bet = parseInt(betInput.value, 10);
+  if(!bet || bet < MIN_BET){
+    betInput.classList.add('bad');
+    show('Минимальная ставка — ' + MIN_BET + '$', 'lose');
+    return;
+  }
+  if(bet > balance){
+    betInput.classList.add('bad');
+    show('Ставка больше баланса! Доступно: ' + balance.toLocaleString('ru-RU') + '$', 'lose');
+    return;
+  }
+  currentBet = bet;
+  balance -= bet;
+  betInput.classList.remove('bad');
+  if(deck.length < 15) newDeck();
+  player = [draw(), draw()];
+  dealer = [draw(), draw()];
+  inRound = true;
+  msgEl.textContent = '';
+  updateUI(true);
+  setButtons(true);
+
+  if(isBlackjack(player) && isBlackjack(dealer)){
+    endRound('У обоих блэкджек — ничья, ставка возвращается', 'push', balance + currentBet);
+  } else if(isBlackjack(player)){
+    endRound('🃏 БЛЭКДЖЕК! Выигрыш 3:2: +' + Math.round(currentBet * 1.5) + '$', 'win', balance + Math.round(currentBet * 2.5));
+  }
+}
+
+function hit(){
+  if(!inRound) return;
+  player.push(draw());
+  updateUI(true);
+  const v = handValue(player);
+  if(v > 21){
+    endRound('Перебор: ' + v + '. Проигрыш −' + currentBet.toLocaleString('ru-RU') + '$', 'lose', balance);
+  } else if(v === 21){
+    stand();
+  }
+}
+
+function stand(){
+  if(!inRound) return;
+  while(handValue(dealer) < 17) dealer.push(draw());
+  updateUI(false);
+
+  const p = handValue(player), d = handValue(dealer);
+  if(d > 21){
+    endRound('У дилера перебор (' + d + ')! Выигрыш +' + currentBet.toLocaleString('ru-RU') + '$', 'win', balance + currentBet * 2);
+  } else if(d > p){
+    endRound('Дилер ближе к 21: ' + d + ' против ' + p + '. Проигрыш −' + currentBet.toLocaleString('ru-RU') + '$', 'lose', balance);
+  } else if(d < p){
+    endRound('Вы победили: ' + p + ' против ' + d + '. Выигрыш +' + currentBet.toLocaleString('ru-RU') + '$', 'win', balance + currentBet * 2);
+  } else {
+    endRound('Ничья (' + p + ' у обоих) — ставка возвращается', 'push', balance + currentBet);
+  }
+}
+
+function endRound(text, cls, newBalance){
+  inRound = false;
+  balance = newBalance;
+  updateUI(false);
+  show(text, cls);
+  setButtons(false);
+  if(balance < MIN_BET){
+    setTimeout(() => show('Игра окончена — не хватает на минимальную ставку. Обнови страницу!', 'lose'), 1200);
+  }
+}
+
+betInput.addEventListener('input', () => betInput.classList.remove('bad'));
+newDeck();
+setButtons(false);
+</script>
+</body>
+</html>
